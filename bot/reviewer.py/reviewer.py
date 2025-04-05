@@ -33,7 +33,7 @@ def check_pr(pr):
 
     return messages
 
-
+def main():
 # 🧪 Test Cases
 test_prs = [
     {
@@ -62,3 +62,7 @@ for idx, pr in enumerate(test_prs, 1):
     results = check_pr(pr)
     for msg in results:
         print(msg)
+
+
+if __name__ == "__main__":
+    main()
