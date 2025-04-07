@@ -1,0 +1,5 @@
+min_title_length: 10
+required_keywords_in_title: ["fix", "add", "update", "remove"]
+min_description_length: 15
+require_labels: true
+require_reviewers: true

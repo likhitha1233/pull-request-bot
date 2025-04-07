@@ -17,4 +17,8 @@ jobs:
           python-version: '3.10'
 
       - name: Run PR reviewer bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: python bot/reviewer.py
