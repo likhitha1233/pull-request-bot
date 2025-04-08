@@ -1,5 +1,33 @@
+import re
+import requests
 import yaml
 import os
+
+def get_changed_files(pr_number):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+    url = f"https://api.github.com/repos/{repo}/pulls/{pr_number}/files"
+
+    headers = {"Authorization": f"token {token}"}
+    response = requests.get(url, headers=headers)
+
+    if response.status_code == 200:
+        return [file["filename"] for file in response.json()]
+    else:
+        print(f"❌ Failed to get changed files: {response.status_code}")
+        return []
+
+def suggest_reviewers(files_changed, config):
+    reviewers_map = config.get("reviewers_by_path", {})
+    suggested_reviewers = set()
+
+    for file in files_changed:
+        for pattern, reviewers in reviewers_map.items():
+            if re.match(pattern, file):
+                suggested_reviewers.update(reviewers)
+
+    return list(suggested_reviewers)
+
 
 def load_config():
     config_path = os.path.join(".github", "pr-bot-config.yml")
@@ -44,33 +72,27 @@ def check_pr(pr, config):
     return messages
 
 
-# 🔍 Testing it locally (you can remove this in final version)
 if __name__ == "__main__":
     config = load_config()
 
-    test_prs = [
-        {
-            "title": "Fix bug in login",
-            "description": "Fixes a crash when the user logs in without a password.",
-            "reviewers": ["alice"],
-            "labels": ["bug", "high priority"]
-        },
-        {
-            "title": "bug",
-            "description": "",
-            "reviewers": [],
-            "labels": []
-        },
-        {
-            "title": "Add dark mode support",
-            "description": "Dark mode was added across all screens.",
-            "reviewers": [],
-            "labels": ["feature"]
-        }
-    ]
+    pr_data = {
+        "title": os.getenv("PR_TITLE", ""),
+        "description": os.getenv("PR_BODY", ""),
+        "reviewers": [],
+        "labels": []
+    }
 
-    for idx, pr in enumerate(test_prs, 1):
-        print(f"\n=== Test PR {idx} ===")
-        results = check_pr(pr, config)
-        for msg in results:
-            print(msg)
+    pr_number = os.getenv("PR_NUMBER")
+    if not pr_number:
+        pr_number = os.getenv("GITHUB_REF", "").split("/")[-1]
+
+    changed_files = get_changed_files(pr_number)
+    suggested_reviewers = suggest_reviewers(changed_files, config)
+
+    print("📁 Files changed:", changed_files)
+    print("👥 Suggested reviewers:", suggested_reviewers)
+
+    # Run checks
+    results = check_pr(pr_data, config)
+    for msg in results:
+        print(msg)
