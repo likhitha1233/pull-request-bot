@@ -71,35 +71,7 @@ def check_pr(pr, config):
 
     return messages
 
-
-if __name__ == "__main__":
-    config = load_config()
-
-    pr_data = {
-        "title": os.getenv("PR_TITLE", ""),
-        "description": os.getenv("PR_BODY", ""),
-        "reviewers": [],
-        "labels": []
-    }
-
-    pr_number = os.getenv("PR_NUMBER")
-    if not pr_number:
-        pr_number = os.getenv("GITHUB_REF", "").split("/")[-1]
-
-    changed_files = get_changed_files(pr_number)
-    suggested_reviewers = suggest_reviewers(changed_files, config)
-
-    print("📁 Files changed:", changed_files)
-    print("👥 Suggested reviewers:", suggested_reviewers)
-    if suggested_reviewers:
-    assign_reviewers(pr_number, suggested_reviewers)
-
-
-    # Run checks
-    results = check_pr(pr_data, config)
-    for msg in results:
-        print(msg)
-        def assign_reviewers(pr_number, reviewers):
+def assign_reviewers(pr_number, reviewers):
     repo = os.getenv("GITHUB_REPOSITORY")
     token = os.getenv("GITHUB_TOKEN")
     url = f"https://api.github.com/repos/{repo}/pulls/{pr_number}/requested_reviewers"
@@ -121,3 +93,33 @@ if __name__ == "__main__":
         print(f"❌ Failed to assign reviewers: {response.status_code}")
         print(response.text)
 
+
+if __name__ == "__main__":
+    config = load_config()
+
+    pr_data = {
+        "title": os.getenv("PR_TITLE", ""),
+        "description": os.getenv("PR_BODY", ""),
+        "reviewers": [],
+        "labels": []
+    }
+
+    pr_number = os.getenv("PR_NUMBER")
+    if not pr_number:
+        pr_number = os.getenv("GITHUB_REF", "").split("/")[-1]
+
+    changed_files = get_changed_files(pr_number)
+    suggested_reviewers = suggest_reviewers(changed_files, config)
+
+    print("📁 Files changed:", changed_files)
+    print("👥 Suggested reviewers:", suggested_reviewers)
+
+    if suggested_reviewers:
+        assign_reviewers(pr_number, suggested_reviewers)
+
+
+    # Run checks
+    results = check_pr(pr_data, config)
+    for msg in results:
+        print(msg)
+        
