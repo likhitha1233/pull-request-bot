@@ -7,3 +7,7 @@ reviewers_by_path:
   frontend/.*: ["anu"]
   backend/.*: ["rahul"]
   docs/.*: ["likhitha"]
+  bot/.*: ["likhitha"]
+  \.github/.*: ["likhitha"]
+  requirements\.txt: ["likhitha"]
+  README\.md: ["likhitha"]
