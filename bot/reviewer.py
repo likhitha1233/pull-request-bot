@@ -153,12 +153,14 @@ if __name__ == "__main__":
 
     if suggested_reviewers:
         assign_reviewers(pr_number, suggested_reviewers)
-       
+    
     if suggested_labels:
-    try:
-        assign_labels(pr_number, suggested_labels)
-    except Exception as e:
-        print(f"⚠️ Could not assign labels automatically: {e}")
+        try:
+            assign_labels(pr_number, suggested_labels)
+        except Exception as e:
+            print(f"⚠️ Could not assign labels automatically: {e}")
+
+
 
 
 
