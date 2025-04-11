@@ -3,6 +3,10 @@ name: PR Reviewer Bot
 on:
   pull_request:
     types: [opened, edited, synchronize]
+    
+permissions:
+  pull-requests: write
+
 
 jobs:
   review:
@@ -22,6 +26,7 @@ jobs:
       - name: Run PR reviewer bot
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
