@@ -3,3 +3,7 @@ required_keywords_in_title: ["fix", "add", "update", "remove"]
 min_description_length: 15
 require_labels: true
 require_reviewers: true
+reviewers_by_path:
+  frontend/.*: ["anu"]
+  backend/.*: ["rahul"]
+  docs/.*: ["likhitha"]

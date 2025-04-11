@@ -91,8 +91,33 @@ if __name__ == "__main__":
 
     print("📁 Files changed:", changed_files)
     print("👥 Suggested reviewers:", suggested_reviewers)
+    if suggested_reviewers:
+    assign_reviewers(pr_number, suggested_reviewers)
+
 
     # Run checks
     results = check_pr(pr_data, config)
     for msg in results:
         print(msg)
+        def assign_reviewers(pr_number, reviewers):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+    url = f"https://api.github.com/repos/{repo}/pulls/{pr_number}/requested_reviewers"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json"
+    }
+
+    data = {
+        "reviewers": reviewers
+    }
+
+    response = requests.post(url, headers=headers, json=data)
+
+    if response.status_code == 201:
+        print(f"✅ Successfully assigned reviewers: {reviewers}")
+    else:
+        print(f"❌ Failed to assign reviewers: {response.status_code}")
+        print(response.text)
+
