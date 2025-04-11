@@ -6,8 +6,8 @@ require_reviewers: true
 reviewers_by_path:
   frontend/.*: ["anu"]
   backend/.*: ["rahul"]
-  docs/.*: ["likhitha"]
-  bot/.*: ["likhitha"]
-  \.github/.*: ["likhitha"]
-  requirements\.txt: ["likhitha"]
-  README\.md: ["likhitha"]
+  docs/.*: ["likhitha-me"]
+  bot/.*: ["likhitha-me"]
+  \.github/.*: ["likhitha-me"]
+  requirements\.txt: ["likhitha-me"]
+  README\.md: ["likhitha-me"]
