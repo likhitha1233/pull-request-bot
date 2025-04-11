@@ -28,6 +28,18 @@ def suggest_reviewers(files_changed, config):
 
     return list(suggested_reviewers)
 
+def suggest_labels(files_changed, config):
+    label_map = config.get("label_by_path", {})
+    suggested_labels = set()
+
+    for file in files_changed:
+        for pattern, labels in label_map.items():
+            if re.match(pattern, file):
+                suggested_labels.update(labels)
+
+    return list(suggested_labels)
+
+
 
 def load_config():
     config_path = os.path.join(".github", "pr-bot-config.yml")
@@ -71,6 +83,29 @@ def check_pr(pr, config):
 
     return messages
 
+def assign_labels(pr_number, labels):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+    url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/labels"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json"
+    }
+
+    data = {
+        "labels": labels
+    }
+
+    response = requests.post(url, headers=headers, json=data)
+
+    if response.status_code in [200, 201]:
+        print(f"✅ Successfully assigned labels: {labels}")
+    else:
+        print(f"❌ Failed to assign labels: {response.status_code}")
+        print(response.text)
+
+
 def assign_reviewers(pr_number, reviewers):
     repo = os.getenv("GITHUB_REPOSITORY")
     token = os.getenv("GITHUB_TOKEN")
@@ -110,12 +145,22 @@ if __name__ == "__main__":
 
     changed_files = get_changed_files(pr_number)
     suggested_reviewers = suggest_reviewers(changed_files, config)
+    suggested_labels = suggest_labels(changed_files, config)
 
     print("📁 Files changed:", changed_files)
     print("👥 Suggested reviewers:", suggested_reviewers)
+    print("🏷 Suggested labels:", suggested_labels)
 
     if suggested_reviewers:
         assign_reviewers(pr_number, suggested_reviewers)
+       
+    if suggested_labels:
+    try:
+        assign_labels(pr_number, suggested_labels)
+    except Exception as e:
+        print(f"⚠️ Could not assign labels automatically: {e}")
+
+
 
 
     # Run checks
