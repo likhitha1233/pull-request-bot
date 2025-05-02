@@ -128,16 +128,52 @@ def assign_reviewers(pr_number, reviewers):
         print(f"❌ Failed to assign reviewers: {response.status_code}")
         print(response.text)
 
+def fetch_pr_details(pr_number):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json"
+    }
+
+    # Get PR title, body, reviewers
+    pr_url = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
+    pr_resp = requests.get(pr_url, headers=headers)
+
+    # Get labels (issues API)
+    issue_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}"
+    issue_resp = requests.get(issue_url, headers=headers)
+
+    pr_data = {
+        "title": "",
+        "description": "",
+        "reviewers": [],
+        "labels": []
+    }
+
+    if pr_resp.status_code == 200:
+        pr_json = pr_resp.json()
+        pr_data["title"] = pr_json.get("title", "")
+        pr_data["description"] = pr_json.get("body", "")
+        pr_data["reviewers"] = [r["login"] for r in pr_json.get("requested_reviewers", [])]
+    else:
+        print(f"❌ Failed to fetch PR details: {pr_resp.status_code}")
+
+    if issue_resp.status_code == 200:
+        issue_json = issue_resp.json()
+        pr_data["labels"] = [l["name"] for l in issue_json.get("labels", [])]
+    else:
+        print(f"❌ Failed to fetch PR labels: {issue_resp.status_code}")
+
+    return pr_data
+
+
 
 if __name__ == "__main__":
     config = load_config()
 
-    pr_data = {
-        "title": os.getenv("PR_TITLE", ""),
-        "description": os.getenv("PR_BODY", ""),
-        "reviewers": [],
-        "labels": []
-    }
+    
 
     pr_number = os.getenv("PR_NUMBER")
     if not pr_number:
@@ -160,8 +196,7 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"⚠️ Could not assign labels automatically: {e}")
 
-
-
+    pr_data = fetch_pr_details(pr_number)
 
 
 
