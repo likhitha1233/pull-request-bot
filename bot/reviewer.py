@@ -3,7 +3,7 @@ import requests
 import yaml
 import os
 
-from code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
+from bot.code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
 
 
 def get_changed_files(pr_number):
