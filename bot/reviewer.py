@@ -2,8 +2,9 @@ import re
 import requests
 import yaml
 import os
-
+import json
 from bot.code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
+from bot.description_llm_feedback import get_smart_description_feedback
 
 
 def get_changed_files(pr_number):
@@ -162,9 +163,32 @@ def fetch_pr_details(pr_number):
     return pr_data
 
 
+# ✅ New Function: Post AI Feedback as PR Comment
+def post_comment_to_pr(pr_number, comment):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+
+    url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json"
+    }
+
+    response = requests.post(url, headers=headers, json={"body": comment})
+    if response.status_code in [200, 201]:
+        print("✅ Comment posted to PR.")
+    else:
+        print(f"❌ Failed to post comment: {response.status_code} - {response.text}")
+
+
 if __name__ == "__main__":
     config = load_config()
-    pr_number = os.getenv("PR_NUMBER") or os.getenv("GITHUB_REF", "").split("/")[-1]
+
+    # Read the event payload
+    with open(os.getenv("GITHUB_EVENT_PATH"), "r") as f:
+        event = json.load(f)
+
+    pr_number = event["pull_request"]["number"]
 
     changed_files = get_changed_files(pr_number)
     if not changed_files:
@@ -173,13 +197,28 @@ if __name__ == "__main__":
 
     print("📁 Changed files:", changed_files)
     print("✅ Code Quality Scorer initialized.")
+
     # Score code quality
     scorer = CodeQualityScorer()
-    code_text = "\n".join(changed_files)
-    print(f"📁 Code to score: {code_text[:500]}...")  
+    code_text = ""
+    for file in changed_files:
+        if os.path.exists(file):
+            with open(file, "r", encoding="utf-8") as f:
+                code_text += f"\n# File: {file}\n" + f.read()
+        else:
+            print(f"⚠️ File not found locally: {file}")
+
+    print(f"📁 Code to score: {code_text[:500]}...")
     score = scorer.score(code_text)
     print(f"📊 Raw Score: {score}")
     print(f"📊 Code Quality Score: {score:.2f}%")
+
+    QUALITY_THRESHOLD = 60.0
+
+    if score < QUALITY_THRESHOLD:
+        print(f"❌ Code quality score {score:.2f}% is below threshold ({QUALITY_THRESHOLD}%). Failing workflow.")
+        exit(1)
+
 
     # Suggest reviewers and labels
     suggested_reviewers = suggest_reviewers(changed_files, config)
@@ -193,5 +232,12 @@ if __name__ == "__main__":
         assign_labels(pr_number, suggested_labels)
 
     pr_data = fetch_pr_details(pr_number)
+    description = pr_data["description"]
+    feedback = get_smart_description_feedback(description)
+    print(f"🧠 LLM-based PR Description Feedback:\n{feedback}")
+
+    # ✅ Post AI feedback as a PR comment
+    post_comment_to_pr(pr_number, f"🤖 **AI Feedback on PR Description:**\n\n{feedback}")
+
     for message in check_pr(pr_data, config):
         print(message)
