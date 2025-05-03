@@ -3,6 +3,9 @@ import requests
 import yaml
 import os
 
+from code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
+
+
 def get_changed_files(pr_number):
     repo = os.getenv("GITHUB_REPOSITORY")
     token = os.getenv("GITHUB_TOKEN")
@@ -17,6 +20,7 @@ def get_changed_files(pr_number):
         print(f"❌ Failed to get changed files: {response.status_code}")
         return []
 
+
 def suggest_reviewers(files_changed, config):
     reviewers_map = config.get("reviewers_by_path", {})
     suggested_reviewers = set()
@@ -27,6 +31,7 @@ def suggest_reviewers(files_changed, config):
                 suggested_reviewers.update(reviewers)
 
     return list(suggested_reviewers)
+
 
 def suggest_labels(files_changed, config):
     label_map = config.get("label_by_path", {})
@@ -40,48 +45,48 @@ def suggest_labels(files_changed, config):
     return list(suggested_labels)
 
 
-
 def load_config():
     config_path = os.path.join(".github", "pr-bot-config.yml")
+    if not os.path.exists(config_path):
+        print("⚠️ Config file not found!")
+        return {}
     with open(config_path, "r") as f:
         return yaml.safe_load(f)
+
 
 def check_pr(pr, config):
     messages = []
 
-    # ✅ Title
     title = pr.get("title", "")
-    if len(title.strip()) < config["min_title_length"]:
+    if len(title.strip()) < config.get("min_title_length", 5):
         messages.append("🔴 PR title is too short.")
-    elif not any(word in title.lower() for word in config["required_keywords_in_title"]):
-        messages.append("🔴 PR title should use verbs like 'fix', 'add', etc.")
+    elif not any(word in title.lower() for word in config.get("required_keywords_in_title", [])):
+        messages.append("🔴 PR title should include keywords like 'fix', 'add', etc.")
     else:
-        messages.append("🟢 PR title is good.")
+        messages.append("🟢 PR title looks good.")
 
-    # ✅ Description
     description = pr.get("description", "")
-    if len(description.strip()) < config["min_description_length"]:
+    if len(description.strip()) < config.get("min_description_length", 10):
         messages.append("🔴 PR description is missing or too short.")
     else:
-        messages.append("🟢 PR description is good.")
+        messages.append("🟢 PR description looks good.")
 
-    # ✅ Reviewers
-    if config["require_reviewers"]:
+    if config.get("require_reviewers", False):
         reviewers = pr.get("reviewers", [])
         if not reviewers:
             messages.append("🔴 No reviewers assigned.")
         else:
             messages.append("🟢 Reviewers assigned.")
 
-    # ✅ Labels
-    if config["require_labels"]:
+    if config.get("require_labels", False):
         labels = pr.get("labels", [])
         if not labels:
-            messages.append("🔴 No labels attached.")
+            messages.append("🔴 No labels assigned.")
         else:
             messages.append("🟢 Labels look good.")
 
     return messages
+
 
 def assign_labels(pr_number, labels):
     repo = os.getenv("GITHUB_REPOSITORY")
@@ -93,17 +98,12 @@ def assign_labels(pr_number, labels):
         "Accept": "application/vnd.github+json"
     }
 
-    data = {
-        "labels": labels
-    }
-
-    response = requests.post(url, headers=headers, json=data)
+    response = requests.post(url, headers=headers, json={"labels": labels})
 
     if response.status_code in [200, 201]:
-        print(f"✅ Successfully assigned labels: {labels}")
+        print(f"✅ Labels assigned: {labels}")
     else:
-        print(f"❌ Failed to assign labels: {response.status_code}")
-        print(response.text)
+        print(f"❌ Failed to assign labels: {response.status_code} - {response.text}")
 
 
 def assign_reviewers(pr_number, reviewers):
@@ -116,17 +116,13 @@ def assign_reviewers(pr_number, reviewers):
         "Accept": "application/vnd.github+json"
     }
 
-    data = {
-        "reviewers": reviewers
-    }
-
-    response = requests.post(url, headers=headers, json=data)
+    response = requests.post(url, headers=headers, json={"reviewers": reviewers})
 
     if response.status_code == 201:
-        print(f"✅ Successfully assigned reviewers: {reviewers}")
+        print(f"✅ Reviewers assigned: {reviewers}")
     else:
-        print(f"❌ Failed to assign reviewers: {response.status_code}")
-        print(response.text)
+        print(f"❌ Failed to assign reviewers: {response.status_code} - {response.text}")
+
 
 def fetch_pr_details(pr_number):
     repo = os.getenv("GITHUB_REPOSITORY")
@@ -137,13 +133,8 @@ def fetch_pr_details(pr_number):
         "Accept": "application/vnd.github+json"
     }
 
-    # Get PR title, body, reviewers
     pr_url = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
-    pr_resp = requests.get(pr_url, headers=headers)
-
-    # Get labels (issues API)
     issue_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}"
-    issue_resp = requests.get(issue_url, headers=headers)
 
     pr_data = {
         "title": "",
@@ -152,6 +143,7 @@ def fetch_pr_details(pr_number):
         "labels": []
     }
 
+    pr_resp = requests.get(pr_url, headers=headers)
     if pr_resp.status_code == 200:
         pr_json = pr_resp.json()
         pr_data["title"] = pr_json.get("title", "")
@@ -160,6 +152,7 @@ def fetch_pr_details(pr_number):
     else:
         print(f"❌ Failed to fetch PR details: {pr_resp.status_code}")
 
+    issue_resp = requests.get(issue_url, headers=headers)
     if issue_resp.status_code == 200:
         issue_json = issue_resp.json()
         pr_data["labels"] = [l["name"] for l in issue_json.get("labels", [])]
@@ -169,39 +162,36 @@ def fetch_pr_details(pr_number):
     return pr_data
 
 
-
 if __name__ == "__main__":
     config = load_config()
-
-    
-
-    pr_number = os.getenv("PR_NUMBER")
-    if not pr_number:
-        pr_number = os.getenv("GITHUB_REF", "").split("/")[-1]
+    pr_number = os.getenv("PR_NUMBER") or os.getenv("GITHUB_REF", "").split("/")[-1]
 
     changed_files = get_changed_files(pr_number)
+    if not changed_files:
+        print("⚠️ No changed files found or error in fetching.")
+        exit(1)
+
+    print("📁 Changed files:", changed_files)
+    print("✅ Code Quality Scorer initialized.")
+    # Score code quality
+    scorer = CodeQualityScorer()
+    code_text = "\n".join(changed_files)
+    print(f"📁 Code to score: {code_text[:500]}...")  
+    score = scorer.score(code_text)
+    print(f"📊 Raw Score: {score}")
+    print(f"📊 Code Quality Score: {score:.2f}%")
+
+    # Suggest reviewers and labels
     suggested_reviewers = suggest_reviewers(changed_files, config)
     suggested_labels = suggest_labels(changed_files, config)
-
-    print("📁 Files changed:", changed_files)
     print("👥 Suggested reviewers:", suggested_reviewers)
     print("🏷 Suggested labels:", suggested_labels)
 
     if suggested_reviewers:
         assign_reviewers(pr_number, suggested_reviewers)
-    
     if suggested_labels:
-        try:
-            assign_labels(pr_number, suggested_labels)
-        except Exception as e:
-            print(f"⚠️ Could not assign labels automatically: {e}")
+        assign_labels(pr_number, suggested_labels)
 
     pr_data = fetch_pr_details(pr_number)
-
-
-
-    # Run checks
-    results = check_pr(pr_data, config)
-    for msg in results:
-        print(msg)
-        
+    for message in check_pr(pr_data, config):
+        print(message)
