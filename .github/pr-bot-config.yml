@@ -19,3 +19,5 @@ label_by_path:
   docs/.*: ["documentation"]
   bot/.*: ["ci"]
   .github/.*: ["ci"]
+# .github/pr-bot-config.yml
+min_code_quality_score: 70
