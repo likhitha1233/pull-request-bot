@@ -206,6 +206,10 @@ if __name__ == "__main__":
         if not file.endswith((".py", ".js", ".ts", ".java", ".cpp", ".c", ".rb")):
             print(f"⚠️ Skipping unsupported file: {file}")
             continue
+         # ✅ Skip directories
+        if not os.path.isfile(file):
+            print(f"⚠️ Skipping non-file path: {file}")
+            continue
 
         try:
             with open(file, "r", encoding="utf-8") as f:
