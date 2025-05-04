@@ -202,11 +202,13 @@ if __name__ == "__main__":
     scorer = CodeQualityScorer()
     code_text = ""
     for file in changed_files:
-        if os.path.exists(file):
+        try:
             with open(file, "r", encoding="utf-8") as f:
                 code_text += f"\n# File: {file}\n" + f.read()
-        else:
-            print(f"⚠️ File not found locally: {file}")
+        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+            print(f"⚠️ Skipping unreadable or binary file: {file}")
+            continue
+
 
     print(f"📁 Code to score: {code_text[:500]}...")
     score = scorer.score(code_text)
