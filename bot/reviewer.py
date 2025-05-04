@@ -202,6 +202,11 @@ if __name__ == "__main__":
     scorer = CodeQualityScorer()
     code_text = ""
     for file in changed_files:
+    # ✅ ADD THIS:
+        if not file.endswith((".py", ".js", ".ts", ".java", ".cpp", ".c", ".rb")):
+            print(f"⚠️ Skipping unsupported file: {file}")
+            continue
+
         try:
             with open(file, "r", encoding="utf-8") as f:
                 code_text += f"\n# File: {file}\n" + f.read()
