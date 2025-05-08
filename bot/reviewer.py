@@ -4,7 +4,7 @@ import yaml
 import os
 import json
 from bot.code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
-from bot.description_llm_feedback import get_smart_description_feedback
+from bot.pr_description_llm_feedback import get_smart_description_feedback
 
 
 def get_changed_files(pr_number):
