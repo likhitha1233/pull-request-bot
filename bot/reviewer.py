@@ -220,6 +220,10 @@ if __name__ == "__main__":
 
 
     print(f"📁 Code to score: {code_text[:500]}...")
+    if not code_text.strip():
+        print("⚠️ No source code files found for quality scoring. Exiting.")
+        exit(0)
+
     score = scorer.score(code_text)
     print(f"📊 Raw Score: {score}")
     print(f"📊 Code Quality Score: {score:.2f}%")
