@@ -4,7 +4,7 @@ import yaml
 import os
 import json
 from bot.code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
-from bot.pr_description_llm_feedback import get_smart_description_feedback
+from bot.description_llm_feedback import get_smart_description_feedback
 
 
 def get_changed_files(pr_number):
@@ -248,6 +248,7 @@ if __name__ == "__main__":
 
     pr_data = fetch_pr_details(pr_number)
     description = pr_data["description"]
+    print("📍 Calling LLM feedback function...")
     feedback = get_smart_description_feedback(description)
     print(f"🧠 LLM-based PR Description Feedback:\n{feedback}")
 
