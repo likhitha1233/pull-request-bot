@@ -1,12 +1,11 @@
-# bot/description_llm_feedback.py
-
 import openai
 import os
-
-openai.api_key = os.getenv("OPENAI_API_KEY")
-
+openai.api_key = os.getenv("OPENAI_API_KEY") 
 def get_smart_description_feedback(description):
+    print("🧪 Inside get_smart_description_feedback")  # Debug output
+
     if not description.strip():
+        print("⚠️ No description provided")  # Debug output
         return "⚠️ No PR description provided to analyze."
 
     prompt = (
@@ -21,13 +20,18 @@ def get_smart_description_feedback(description):
     )
 
     try:
+        print("📡 Sending request to OpenAI")  # Debug output
+
         response = openai.ChatCompletion.create(
             model="gpt-3.5-turbo",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.3,
             max_tokens=300,
         )
+
+        print("✅ Got response from OpenAI")  # Debug output
         return response["choices"][0]["message"]["content"].strip()
 
     except Exception as e:
+        print(f"❌ Error from OpenAI API: {e}")  # Debug output
         return f"❌ Error fetching feedback: {e}"
