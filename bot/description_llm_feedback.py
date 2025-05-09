@@ -1,6 +1,8 @@
 import openai
 import os
+
 openai.api_key = os.getenv("OPENAI_API_KEY") 
+
 def get_smart_description_feedback(description):
     print("🧪 Inside get_smart_description_feedback")  # Debug output
 
