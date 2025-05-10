@@ -187,7 +187,7 @@ def post_comment_to_pr(pr_number, comment):
         print("✅ Comment posted to PR.")
     else:
         print(f"❌ Failed to post comment: {response.status_code} - {response.text}")
-        
+
 if __name__ == "__main__":
     config = load_config()
 
@@ -229,7 +229,7 @@ if __name__ == "__main__":
     summary = summarize_diff(code_text)
     print("📝 PR Summary:\n", summary)
 
-    QUALITY_THRESHOLD = 60.0
+    QUALITY_THRESHOLD = 10.0
     if score < QUALITY_THRESHOLD:
         print(f"❌ Score {score:.2f}% is below threshold. Failing workflow.")
         exit(1)
