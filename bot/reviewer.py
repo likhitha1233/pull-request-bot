@@ -3,9 +3,32 @@ import requests
 import yaml
 import os
 import json
-from bot.code_quality_scorer import CodeQualityScorer  # Ensure this is correctly implemented
-from bot.description_llm_feedback import get_smart_description_feedback
 
+from bot.code_quality_scorer import CodeQualityScorer
+from bot.description_llm_feedback import get_smart_description_feedback
+from bot.nlp_description_check import analyze_text_quality  # ✅ NEW
+from bot.code_complexity_checker import analyze_complexity
+from bot.comment_sentiment_analyzer import analyze_sentiment
+from bot.diff_summarizer import summarize_diff
+
+
+def fetch_pr_comments(pr_number):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+    url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json"
+    }
+
+    response = requests.get(url, headers=headers)
+
+    if response.status_code == 200:
+        return [c["body"] for c in response.json()]
+    else:
+        print(f"❌ Failed to fetch PR comments: {response.status_code}")
+        return []
 
 def get_changed_files(pr_number):
     repo = os.getenv("GITHUB_REPOSITORY")
@@ -21,30 +44,23 @@ def get_changed_files(pr_number):
         print(f"❌ Failed to get changed files: {response.status_code}")
         return []
 
-
 def suggest_reviewers(files_changed, config):
     reviewers_map = config.get("reviewers_by_path", {})
     suggested_reviewers = set()
-
     for file in files_changed:
         for pattern, reviewers in reviewers_map.items():
             if re.match(pattern, file):
                 suggested_reviewers.update(reviewers)
-
     return list(suggested_reviewers)
-
 
 def suggest_labels(files_changed, config):
     label_map = config.get("label_by_path", {})
     suggested_labels = set()
-
     for file in files_changed:
         for pattern, labels in label_map.items():
             if re.match(pattern, file):
                 suggested_labels.update(labels)
-
     return list(suggested_labels)
-
 
 def load_config():
     config_path = os.path.join(".github", "pr-bot-config.yml")
@@ -53,7 +69,6 @@ def load_config():
         return {}
     with open(config_path, "r") as f:
         return yaml.safe_load(f)
-
 
 def check_pr(pr, config):
     messages = []
@@ -88,7 +103,6 @@ def check_pr(pr, config):
 
     return messages
 
-
 def assign_labels(pr_number, labels):
     repo = os.getenv("GITHUB_REPOSITORY")
     token = os.getenv("GITHUB_TOKEN")
@@ -100,12 +114,10 @@ def assign_labels(pr_number, labels):
     }
 
     response = requests.post(url, headers=headers, json={"labels": labels})
-
     if response.status_code in [200, 201]:
         print(f"✅ Labels assigned: {labels}")
     else:
         print(f"❌ Failed to assign labels: {response.status_code} - {response.text}")
-
 
 def assign_reviewers(pr_number, reviewers):
     repo = os.getenv("GITHUB_REPOSITORY")
@@ -118,12 +130,10 @@ def assign_reviewers(pr_number, reviewers):
     }
 
     response = requests.post(url, headers=headers, json={"reviewers": reviewers})
-
     if response.status_code == 201:
         print(f"✅ Reviewers assigned: {reviewers}")
     else:
         print(f"❌ Failed to assign reviewers: {response.status_code} - {response.text}")
-
 
 def fetch_pr_details(pr_number):
     repo = os.getenv("GITHUB_REPOSITORY")
@@ -162,8 +172,6 @@ def fetch_pr_details(pr_number):
 
     return pr_data
 
-
-# ✅ New Function: Post AI Feedback as PR Comment
 def post_comment_to_pr(pr_number, comment):
     repo = os.getenv("GITHUB_REPOSITORY")
     token = os.getenv("GITHUB_TOKEN")
@@ -180,64 +188,51 @@ def post_comment_to_pr(pr_number, comment):
     else:
         print(f"❌ Failed to post comment: {response.status_code} - {response.text}")
 
-
 if __name__ == "__main__":
     config = load_config()
 
-    # Read the event payload
     with open(os.getenv("GITHUB_EVENT_PATH"), "r") as f:
         event = json.load(f)
 
     pr_number = event["pull_request"]["number"]
 
     changed_files = get_changed_files(pr_number)
-    if not changed_files:
-        print("⚠️ No changed files found or error in fetching.")
-        exit(1)
-
     print("📁 Changed files:", changed_files)
-    print("✅ Code Quality Scorer initialized.")
 
-    # Score code quality
     scorer = CodeQualityScorer()
     code_text = ""
     for file in changed_files:
-    # ✅ ADD THIS:
         if not file.endswith((".py", ".js", ".ts", ".java", ".cpp", ".c", ".rb")):
             print(f"⚠️ Skipping unsupported file: {file}")
             continue
-         # ✅ Skip directories
         if not os.path.isfile(file):
             print(f"⚠️ Skipping non-file path: {file}")
             continue
-
         try:
             with open(file, "r", encoding="utf-8") as f:
                 code_text += f"\n# File: {file}\n" + f.read()
-        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
-            print(f"⚠️ Skipping unreadable or binary file: {file}")
-            continue
-
+        except Exception:
+            print(f"⚠️ Skipping unreadable file: {file}")
 
     print(f"📁 Code to score: {code_text[:500]}...")
     if not code_text.strip():
-        print("⚠️ No source code files found for quality scoring. Exiting.")
+        print("⚠️ No code to score. Exiting.")
         exit(0)
 
     score = scorer.score(code_text)
-    print(f"📊 Raw Score: {score}")
     print(f"📊 Code Quality Score: {score:.2f}%")
+    # ✅ Diff Summarization
+    summary = summarize_diff(code_text)
+    print("📝 PR Summary:\n", summary)
 
-    QUALITY_THRESHOLD = 10.0
-
+    QUALITY_THRESHOLD = 60.0
     if score < QUALITY_THRESHOLD:
-        print(f"❌ Code quality score {score:.2f}% is below threshold ({QUALITY_THRESHOLD}%). Failing workflow.")
+        print(f"❌ Score {score:.2f}% is below threshold. Failing workflow.")
         exit(1)
 
-
-    # Suggest reviewers and labels
     suggested_reviewers = suggest_reviewers(changed_files, config)
     suggested_labels = suggest_labels(changed_files, config)
+
     print("👥 Suggested reviewers:", suggested_reviewers)
     print("🏷 Suggested labels:", suggested_labels)
 
@@ -247,13 +242,31 @@ if __name__ == "__main__":
         assign_labels(pr_number, suggested_labels)
 
     pr_data = fetch_pr_details(pr_number)
-    description = pr_data["description"]
-    print("📍 Calling LLM feedback function...")
-    feedback = get_smart_description_feedback(description)
-    print(f"🧠 LLM-based PR Description Feedback:\n{feedback}")
 
-    # ✅ Post AI feedback as a PR comment
+    # ✅ Add TextBlob-based analysis
+    title_quality = analyze_text_quality(pr_data["title"])
+    description_quality = analyze_text_quality(pr_data["description"])
+
+    print("🧠 PR Title Analysis:", title_quality)
+    print("🧠 PR Description Analysis:", description_quality)
+    # ✅ Complexity analysis (Step 3)
+    print("🔍 Checking code complexity...")
+    for file in changed_files:
+        if file.endswith((".py", ".js", ".ts")) and os.path.isfile(file):
+            complexity_feedback = analyze_complexity(file)
+            for line in complexity_feedback:
+                print(line)
+
+    # ✅ Optional LLM feedback
+    feedback = get_smart_description_feedback(pr_data["description"])
+    print(f"🧠 LLM-based Feedback:\n{feedback}")
     post_comment_to_pr(pr_number, f"🤖 **AI Feedback on PR Description:**\n\n{feedback}")
+    post_comment_to_pr(pr_number, f"📝 **Summary of PR Code Changes:**\n\n{summary}")
 
     for message in check_pr(pr_data, config):
         print(message)
+    # ✅ Sentiment check on PR comments
+    print("\n🧪 Analyzing PR Comments for Sentiment...")
+    comments = fetch_pr_comments(pr_number)
+    for c in comments:
+        print(analyze_sentiment(c))
