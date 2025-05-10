@@ -187,7 +187,7 @@ def post_comment_to_pr(pr_number, comment):
         print("✅ Comment posted to PR.")
     else:
         print(f"❌ Failed to post comment: {response.status_code} - {response.text}")
-
+        
 if __name__ == "__main__":
     config = load_config()
 
@@ -213,15 +213,19 @@ if __name__ == "__main__":
                 code_text += f"\n# File: {file}\n" + f.read()
         except Exception:
             print(f"⚠️ Skipping unreadable file: {file}")
+            continue
 
     print(f"📁 Code to score: {code_text[:500]}...")
     if not code_text.strip():
         print("⚠️ No code to score. Exiting.")
         exit(0)
 
+    # ✅ Step 1: Code Quality Score
     score = scorer.score(code_text)
     print(f"📊 Code Quality Score: {score:.2f}%")
-    # ✅ Diff Summarization
+
+    # ✅ Step 2: Summarize PR Diff
+    from bot.diff_summarizer import summarize_diff
     summary = summarize_diff(code_text)
     print("📝 PR Summary:\n", summary)
 
@@ -230,9 +234,9 @@ if __name__ == "__main__":
         print(f"❌ Score {score:.2f}% is below threshold. Failing workflow.")
         exit(1)
 
+    # ✅ Step 3: Suggest reviewers and labels
     suggested_reviewers = suggest_reviewers(changed_files, config)
     suggested_labels = suggest_labels(changed_files, config)
-
     print("👥 Suggested reviewers:", suggested_reviewers)
     print("🏷 Suggested labels:", suggested_labels)
 
@@ -243,30 +247,35 @@ if __name__ == "__main__":
 
     pr_data = fetch_pr_details(pr_number)
 
-    # ✅ Add TextBlob-based analysis
+    # ✅ Step 4: NLP title and description scoring
+    from bot.nlp_feedback import analyze_text_quality
     title_quality = analyze_text_quality(pr_data["title"])
     description_quality = analyze_text_quality(pr_data["description"])
-
     print("🧠 PR Title Analysis:", title_quality)
     print("🧠 PR Description Analysis:", description_quality)
-    # ✅ Complexity analysis (Step 3)
+
+    # ✅ Step 5: Code complexity analysis
+    from bot.complexity_checker import analyze_complexity
     print("🔍 Checking code complexity...")
     for file in changed_files:
         if file.endswith((".py", ".js", ".ts")) and os.path.isfile(file):
-            complexity_feedback = analyze_complexity(file)
-            for line in complexity_feedback:
+            for line in analyze_complexity(file):
                 print(line)
 
-    # ✅ Optional LLM feedback
+    # ✅ LLM feedback (optional, or fallback to spaCy/TextBlob)
+    from bot.pr_description_llm_feedback import get_smart_description_feedback
     feedback = get_smart_description_feedback(pr_data["description"])
     print(f"🧠 LLM-based Feedback:\n{feedback}")
     post_comment_to_pr(pr_number, f"🤖 **AI Feedback on PR Description:**\n\n{feedback}")
     post_comment_to_pr(pr_number, f"📝 **Summary of PR Code Changes:**\n\n{summary}")
 
+    # ✅ Basic quality check
     for message in check_pr(pr_data, config):
         print(message)
-    # ✅ Sentiment check on PR comments
+
+    # ✅ Final Step: Analyze PR comments
+    from bot.sentiment_checker import fetch_pr_comments, analyze_sentiment
     print("\n🧪 Analyzing PR Comments for Sentiment...")
-    comments = fetch_pr_comments(pr_number)
-    for c in comments:
+    for c in fetch_pr_comments(pr_number):
         print(analyze_sentiment(c))
+
