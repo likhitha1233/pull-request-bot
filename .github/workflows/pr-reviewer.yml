@@ -29,6 +29,10 @@ jobs:
 
       - name: ➕ Add root to PYTHONPATH
         run: echo "PYTHONPATH=$PYTHONPATH:$(pwd)" >> $GITHUB_ENV
+      - name: 📦 Download NLTK punkt data
+        run: |
+          python -m nltk.downloader punkt
+          python -m textblob.download_corpora
 
       - name: 🤖 Run PR Reviewer Bot
         env:
