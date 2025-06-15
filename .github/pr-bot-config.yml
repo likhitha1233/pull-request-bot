@@ -1,0 +1,23 @@
+min_title_length: 10
+required_keywords_in_title: ["fix", "add", "update", "remove"]
+min_description_length: 15
+require_labels: true
+require_reviewers: true
+
+reviewers_by_path:
+  frontend/.*: ["anu"]
+  backend/.*: ["rahul"]
+  docs/.*: ["likhitha-me"]
+  bot/.*: ["likhitha-me"]
+  .github/.*: ["likhitha-me"]
+  requirements.txt: ["likhitha-me"]
+  README.md: ["likhitha-me"]
+  
+label_by_path:
+  frontend/.*: ["frontend"]
+  backend/.*: ["backend"]
+  docs/.*: ["documentation"]
+  bot/.*: ["ci"]
+  .github/.*: ["ci"]
+# .github/pr-bot-config.yml
+min_code_quality_score: 70

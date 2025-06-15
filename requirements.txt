@@ -1,0 +1,10 @@
+pyyaml
+requests
+transformers
+torch
+openai
+textblob
+radon
+transformers
+sentencepiece
+nltk
