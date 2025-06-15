@@ -1,30 +1,23 @@
-from openai import OpenAI
-import os
+from transformers import pipeline
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+# Load the summarizer model from Hugging Face
+summarizer = pipeline("summarization", model="google/pegasus-xsum")
 
-def get_smart_description_feedback(description):
+def get_smart_description_feedback(description: str) -> str:
     if not description.strip():
         return "⚠️ No PR description provided to analyze."
 
-    prompt = (
-        "You are a code review assistant. Analyze the following GitHub pull request description:\n\n"
-        f"\"\"\"\n{description}\n\"\"\"\n\n"
-        "Give concise feedback on:\n"
-        "1. Clarity: Is it easy to understand?\n"
-        "2. Completeness: Does it explain what the PR changes and why?\n"
-        "3. Context: Is any background info or motivation missing?\n"
-        "4. Grammar/tone: Any writing issues?\n"
-        "End with improvement suggestions if needed."
-    )
+    # Ensure the text isn't too short or too long for the model
+    if len(description) < 20:
+        return "⚠️ Description too short to summarize meaningfully."
+    elif len(description) > 1000:
+        description = description[:1000]
 
     try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            max_tokens=300
-        )
-        return response.choices[0].message.content.strip()
+        summary_output = summarizer(description, max_length=60, min_length=15, do_sample=False)
+        summary_text = summary_output[0]['summary_text']
+        return f"🧠 **LLM Feedback Summary:** {summary_text}"
     except Exception as e:
-        return f"❌ Error fetching feedback: {e}"
+        return f"❌ Hugging Face model error: {str(e)}"
+
+
