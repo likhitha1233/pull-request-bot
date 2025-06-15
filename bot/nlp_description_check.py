@@ -1,4 +1,12 @@
+import nltk
+try:
+    nltk.data.find("tokenizers/punkt")
+except LookupError:
+    nltk.download("punkt")
+
 from textblob import TextBlob
+
+
 
 def analyze_text_quality(text):
     if not text.strip():

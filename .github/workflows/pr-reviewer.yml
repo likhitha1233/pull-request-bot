@@ -27,12 +27,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: ➕ Add root to PYTHONPATH
-        run: echo "PYTHONPATH=$PYTHONPATH:$(pwd)" >> $GITHUB_ENV
+      - name: ➕ Add project root to PYTHONPATH
+        run: echo "PYTHONPATH=$(pwd)" >> $GITHUB_ENV
+
       - name: 📦 Download NLTK punkt data
         run: |
           python -m nltk.downloader punkt
           python -m textblob.download_corpora
+      - name: ✅ Verify NLTK & TextBlob data
+        run: |
+          python -c "import nltk; nltk.data.find('tokenizers/punkt'); print('✔ punkt found')"
+          python -c "from textblob import TextBlob; print(TextBlob('Hello world!').sentiment)"
+
 
       - name: 🤖 Run PR Reviewer Bot
         env:

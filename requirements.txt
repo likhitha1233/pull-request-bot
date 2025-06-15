@@ -7,3 +7,4 @@ textblob
 radon
 transformers
 sentencepiece
+nltk
