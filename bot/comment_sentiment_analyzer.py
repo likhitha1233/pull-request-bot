@@ -1,4 +1,14 @@
+import requests
+import os
 from textblob import TextBlob
+
+def fetch_pr_comments(pr_number):
+    repo = os.getenv("GITHUB_REPOSITORY")
+    token = os.getenv("GITHUB_TOKEN")
+    headers = {"Authorization": f"token {token}"}
+    url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
+    response = requests.get(url, headers=headers)
+    return [comment["body"] for comment in response.json() if "body" in comment]
 
 def analyze_sentiment(comment):
     blob = TextBlob(comment)
