@@ -263,7 +263,7 @@ if __name__ == "__main__":
                 print(line)
 
     # ✅ LLM feedback (optional, or fallback to spaCy/TextBlob)
-    from bot.pr_description_llm_feedback import get_smart_description_feedback
+    from bot.description_llm_feedback import get_smart_description_feedback
     feedback = get_smart_description_feedback(pr_data["description"])
     print(f"🧠 LLM-based Feedback:\n{feedback}")
     post_comment_to_pr(pr_number, f"🤖 **AI Feedback on PR Description:**\n\n{feedback}")
@@ -274,7 +274,7 @@ if __name__ == "__main__":
         print(message)
 
     # ✅ Final Step: Analyze PR comments
-    from bot.sentiment_checker import fetch_pr_comments, analyze_sentiment
+    from bot.comment_sentiment_analyzer import fetch_pr_comments, analyze_sentiment
     print("\n🧪 Analyzing PR Comments for Sentiment...")
     for c in fetch_pr_comments(pr_number):
         print(analyze_sentiment(c))
