@@ -248,7 +248,6 @@ if __name__ == "__main__":
     pr_data = fetch_pr_details(pr_number)
 
     # ✅ Step 4: NLP title and description scoring
-    from bot.nlp_feedback import analyze_text_quality
     title_quality = analyze_text_quality(pr_data["title"])
     description_quality = analyze_text_quality(pr_data["description"])
     print("🧠 PR Title Analysis:", title_quality)
