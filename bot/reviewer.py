@@ -255,7 +255,7 @@ if __name__ == "__main__":
     print("🧠 PR Description Analysis:", description_quality)
 
     # ✅ Step 5: Code complexity analysis
-    from bot.complexity_checker import analyze_complexity
+    from bot.code_complexity_checker import analyze_complexity
     print("🔍 Checking code complexity...")
     for file in changed_files:
         if file.endswith((".py", ".js", ".ts")) and os.path.isfile(file):
