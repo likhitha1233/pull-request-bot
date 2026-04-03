@@ -19,5 +19,8 @@ label_by_path:
   docs/.*: ["documentation"]
   bot/.*: ["ci"]
   .github/.*: ["ci"]
-# .github/pr-bot-config.yml
+
+# Quality thresholds
 min_code_quality_score: 70
+code_quality_threshold: 10.0  # Minimum code quality score (0-100)
+max_file_size_mb: 10        # Maximum file size to analyze in MB

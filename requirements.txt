@@ -1,10 +1,46 @@
-pyyaml
-requests
-transformers
-torch
-openai
-textblob
-radon
-transformers
-sentencepiece
-nltk
+# Core dependencies
+aiohttp>=3.8.0
+asyncio-throttle>=1.0.2
+python-json-logger>=2.0.7
+dataclasses>=0.6; python_version < "3.7"
+
+# Free AI/ML Dependencies
+transformers>=4.30.0          # Free Hugging Face models (local)
+sentence-transformers>=2.2.0 # Free sentence embeddings (local)
+torch>=2.0.0                 # Free PyTorch (local)
+scikit-learn>=1.3.0         # Free ML algorithms
+
+# NLP and Text Analysis (Free)
+nltk>=3.8
+textblob>=0.17.1
+spacy>=3.6.0                # Free advanced NLP
+
+# Code Analysis
+radon>=6.0.0
+
+# Configuration and Data
+pyyaml>=6.0
+toml>=0.10.2
+
+# HTTP and API
+requests>=2.31.0
+urllib3>=2.0.0
+
+# System and Monitoring
+psutil>=5.9.0
+flask>=3.1.0
+
+# Testing and Development
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.5.0
+isort>=5.12.0
+
+# Development tools
+pre-commit>=3.3.0
+bandit>=1.7.0
+safety>=2.3.0
