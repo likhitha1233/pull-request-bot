@@ -1,0 +1,33 @@
+{
+  "action": "opened",
+  "number": 42,
+  "repository": {
+    "name": "pull-request-bot",
+    "full_name": "example-owner/pull-request-bot",
+    "private": false
+  },
+  "pull_request": {
+    "number": 42,
+    "title": "Fix crash when PR body is empty",
+    "body": "Fixes a crash in the review bot when the pull request body is empty.",
+    "state": "open",
+    "draft": false,
+    "user": {"login": "example-contributor"},
+    "requested_reviewers": [
+      {"login": "example-reviewer"}
+    ],
+    "labels": [
+      {"name": "bug"}
+    ],
+    "head": {
+      "ref": "fix-empty-body",
+      "sha": "0123456789abcdef0123456789abcdef01234567",
+      "repo": {"full_name": "example-contributor/pull-request-bot"}
+    },
+    "base": {
+      "ref": "main",
+      "sha": "fedcba9876543210fedcba9876543210fedcba98",
+      "repo": {"full_name": "example-owner/pull-request-bot"}
+    }
+  }
+}
