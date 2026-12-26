@@ -1,12 +1,1 @@
-# Requirements for GitHub API Integration
-
-## Python Dependencies
-
-- PyGithub
-- python-dotenv
-
-# Other Necessary Packages
-
-- requests
-- pandas
-- numpy
+requests==2.32.3
